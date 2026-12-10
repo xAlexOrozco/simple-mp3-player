@@ -282,7 +282,7 @@ async function play(index) {
 
   $('title').textContent = song.title;
   $('artist').textContent = song.artist;
-  document.title = `${song.title} — SIMPLE`;
+  document.title = `${song.title} — Simple MP3`;
 
   const { cover } = await readTags(song.file, true);
   if (current !== index) return;                 // ya se cambió de canción
