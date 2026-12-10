@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Un reproductor simple de navegador para tu musica mp3 en local.">
+<title>SIMPLE MP3 — Music Player</title>
+<link rel="stylesheet" href="./css/styles.css">
+<script src="./js/app.js" defer></script>
+</head>
+<body>
+
+<section class="library">
+<header>
+  <h1>Simple MP3<span>.</span></h1>
+  <button class="btn" id="addFiles">+ Archivos</button>
+  <button class="btn" id="addFolder">+ Carpeta</button>
+  <input type="search" id="search" placeholder="Buscar canciones, artistas o álbumes…" aria-label="Buscar">
+  <div class="toolbar">
+    <div id="status" role="status">0 canciones</div>
+    <div class="sort" id="sort" role="group" aria-label="Ordenar lista">
+      <button data-sort="added" aria-pressed="true">Añadido</button>
+      <button data-sort="title" aria-pressed="false">Título</button>
+      <button data-sort="artist" aria-pressed="false">Artista</button>
+      <button data-sort="album" aria-pressed="false">Álbum</button>
+    </div>
+  </div>
+  <input type="file" id="fileInput" accept=".mp3,audio/mpeg" multiple hidden>
+  <input type="file" id="folderInput" webkitdirectory multiple hidden>
+</header>
+
+<main>
+  <div class="empty" id="empty">Añade archivos MP3 o una carpeta para empezar.</div>
+  <div id="list"></div>
+</main>
+
+</section>
+
+<aside class="deck" aria-label="Reproductor">
+  <button class="now" id="info" title="Ver información de la pista">
+    <span class="art"><span class="disc"></span><span id="cover"></span></span>
+    <span class="names"><b id="title">Sin reproducción</b><span id="artist">Selecciona una canción</span></span>
+  </button>
+
+  <div class="center">
+    <div class="controls">
+      <button class="icon" id="shuffle" title="Aleatorio" aria-label="Aleatorio" aria-pressed="false">
+        <svg viewBox="0 0 24 24" class="line"><path d="M16 3h5v5M4 20 21 3M21 16v5h-5M15 15l6 6M4 4l5 5"/></svg>
+      </button>
+      <button class="icon" id="prev" title="Anterior" aria-label="Anterior">
+        <svg viewBox="0 0 24 24"><path d="M6 5h2v14H6zM20 5v14L9 12z"/></svg>
+      </button>
+      <button class="icon" id="play" title="Reproducir o pausar" aria-label="Reproducir o pausar">
+        <svg viewBox="0 0 24 24"><path id="playIcon" d="M8 5v14l11-7z"/></svg>
+      </button>
+      <button class="icon" id="next" title="Siguiente" aria-label="Siguiente">
+        <svg viewBox="0 0 24 24"><path d="M16 5h2v14h-2zM4 5l11 7-11 7z"/></svg>
+      </button>
+      <div class="volume">
+        <button class="icon" id="mute" title="Silenciar" aria-label="Silenciar">
+          <svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 5V4L8 9z"/><path class="line" id="waves"/></svg>
+        </button>
+        <input type="range" id="volume" max="1" step="0.01" value="1" aria-label="Volumen">
+      </div>
+    </div>
+    <div class="seek">
+      <span id="current">0:00</span>
+      <input type="range" id="progress" max="1000" value="0" aria-label="Progreso">
+      <span id="total">0:00</span>
+    </div>
+  </div>
+
+</aside>
+
+<dialog id="details">
+  <b>Información de la pista</b>
+  <dl id="meta"></dl>
+  <form method="dialog"><button class="btn">Cerrar</button></form>
+</dialog>
+
+<audio id="audio"></audio>
+
+</body>
+</html>
