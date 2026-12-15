@@ -225,13 +225,15 @@ const canvas = document.createElement('canvas');
 canvas.width = canvas.height = 8;
 const ctx = canvas.getContext('2d', { willReadFrequently: true });
 
-async function tint(blob) {
+async function tint(blob, index) {
   const root = document.documentElement.style;
-  root.removeProperty('--hue');
-  root.removeProperty('--sat');
   if (!blob) return;
   try {
     const image = await createImageBitmap(blob);
+    if (current !== index) {
+      image.close();
+      return;
+    }
     ctx.drawImage(image, 0, 0, 8, 8);
     image.close();
     const { data } = ctx.getImageData(0, 0, 8, 8);
@@ -282,14 +284,21 @@ async function play(index) {
 
   $('title').textContent = song.title;
   $('artist').textContent = song.artist;
-  document.title = `${song.title} — SIMPLE`;
+  document.title = `${song.title} — Simple MP3`;
+
+  URL.revokeObjectURL(coverUrl);
+  coverUrl = null;
+  $('cover').style.backgroundImage = '';
+  document.documentElement.style.removeProperty('--hue');
+  document.documentElement.style.removeProperty('--sat');
+  setMediaMetadata(song);
 
   const { cover } = await readTags(song.file, true);
   if (current !== index) return;                 // ya se cambió de canción
-  URL.revokeObjectURL(coverUrl);
   coverUrl = cover ? URL.createObjectURL(cover) : null;
   $('cover').style.backgroundImage = coverUrl ? `url("${coverUrl}")` : '';
-  tint(cover);
+  setMediaMetadata(song, cover);
+  await tint(cover, index);
 }
 
 function step(direction) {
@@ -305,8 +314,57 @@ function step(direction) {
 
 function toggle() {
   if (current < 0) step(1);
-  else if (audio.paused) audio.play();
+  else if (audio.paused) {
+    audio.play().catch(error => {
+      if (error.name !== 'AbortError') $('status').textContent = `No se pudo reproducir: ${songs[current].file.name}`;
+    });
+  }
   else audio.pause();
+}
+
+/* ---------- Controles multimedia del sistema ---------- */
+const mediaSession = navigator.mediaSession;
+
+function setMediaMetadata(song, cover) {
+  if (!mediaSession || typeof MediaMetadata !== 'function') return;
+  mediaSession.metadata = song ? new MediaMetadata({
+    title: song.title,
+    artist: song.artist,
+    album: song.album,
+    artwork: coverUrl && cover ? [{
+      src: coverUrl,
+      type: cover.type || 'image/jpeg'
+    }] : []
+  }) : null;
+}
+
+if (mediaSession?.setActionHandler) {
+  const actions = {
+    play: toggle,
+    pause: () => audio.pause(),
+    previoustrack: () => $('prev').click(),
+    nexttrack: () => step(1),
+    seekto: details => {
+      if (Number.isFinite(details.seekTime) && Number.isFinite(audio.duration)) {
+        audio.currentTime = Math.max(0, Math.min(details.seekTime, audio.duration));
+      }
+    },
+    seekbackward: details => {
+      audio.currentTime = Math.max(0, audio.currentTime - (details.seekOffset || 10));
+    },
+    seekforward: details => {
+      if (Number.isFinite(audio.duration)) {
+        audio.currentTime = Math.min(audio.duration, audio.currentTime + (details.seekOffset || 10));
+      }
+    }
+  };
+  for (const [action, handler] of Object.entries(actions)) {
+    try {
+      mediaSession.setActionHandler(action, handler);
+    } catch (error) {
+      if (error.name !== 'NotSupportedError' && error.name !== 'TypeError') throw error;
+    }
+  }
 }
 
 /* ---------- Barras ---------- */
@@ -405,26 +463,43 @@ audio.onvolumechange = () => {
 audio.onplay = () => {
   $('playIcon').setAttribute('d', 'M7 5h4v14H7zM13 5h4v14h-4z');
   document.body.classList.add('playing');
+  if (mediaSession) mediaSession.playbackState = 'playing';
 };
 audio.onpause = () => {
   $('playIcon').setAttribute('d', 'M8 5v14l11-7z');
   document.body.classList.remove('playing');
+  if (mediaSession) mediaSession.playbackState = 'paused';
 };
 audio.onended = () => step(1);
 
 audio.onloadedmetadata = () => {
   $('total').textContent = time(audio.duration);
-  setDuration(songs[current], audio.duration);
+  if (songs[current]) setDuration(songs[current], audio.duration);
+  if (mediaSession?.setPositionState && Number.isFinite(audio.duration)) {
+    mediaSession.setPositionState({
+      duration: audio.duration,
+      playbackRate: audio.playbackRate,
+      position: Math.min(audio.currentTime, audio.duration)
+    });
+  }
 };
 
 let seeking = false, lastSecond = -1;
 audio.ontimeupdate = () => {
   const second = audio.currentTime | 0;
+  const secondChanged = second !== lastSecond;
   if (!seeking) {
     $('progress').value = audio.currentTime / audio.duration * 1000 || 0;
     fill($('progress'));
   }
-  if (second !== lastSecond) $('current').textContent = time(lastSecond = second);
+  if (secondChanged) $('current').textContent = time(lastSecond = second);
+  if (secondChanged && mediaSession?.setPositionState && Number.isFinite(audio.duration)) {
+    mediaSession.setPositionState({
+      duration: audio.duration,
+      playbackRate: audio.playbackRate,
+      position: Math.min(audio.currentTime, audio.duration)
+    });
+  }
 };
 $('progress').oninput = () => {
   seeking = true;
