@@ -16,6 +16,7 @@ Quería reproducir la música que tengo guardada en mi PC con algo ligero y dire
 - **Orden de la lista:** por orden de añadido, título, artista o álbum. Un segundo clic invierte el orden.
 - **Información de la pista:** al hacer clic en la portada o el título se muestran los datos del archivo (género, año, compositor, etc.).
 - **Portada y color:** muestra la carátula del MP3 y adapta el color de la interfaz a ella.
+- **Controles del sistema:** comparte título, artista, álbum y carátula con el navegador; ofrece reproducir, pausar, anterior, siguiente y avance/retroceso en los controles multimedia del sistema cuando el navegador y el escritorio lo admiten.
 - **Preferencias:** recuerda el volumen, el modo aleatorio y el orden elegido, si el navegador lo permite.
 - **Diseño adaptable:** funciona en pantallas anchas y estrechas.
 
@@ -49,6 +50,7 @@ Tu música no se sube a ningún sitio: todo se procesa en tu navegador.
 ## Limitaciones
 
 - Solo reproduce archivos MP3.
+- Los controles multimedia del sistema dependen del soporte del navegador y de la integración del escritorio.
 - La biblioteca no se guarda: hay que volver a elegir la música al recargar la página.
 - Probado en Chromium. Falta probarlo en Firefox y Safari.
 
